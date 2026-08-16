@@ -43,6 +43,7 @@
 </head>
 <body>
 <h2>Person CRUD (Servlets)</h2>
+<p><a href="<%= request.getContextPath() %>/">Back to Home</a></p>
 
 <% if (message != null && !message.isBlank()) { %>
 <div class="message"><%= escapeHtml(message) %></div>

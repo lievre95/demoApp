@@ -5,23 +5,35 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.example.demoapp.jsf.PersonJdbcRepository;
+import org.example.demoapp.jsf.PersonEntity;
 import org.example.demoapp.jsf.PersonRow;
+import org.example.demoapp.repository.EntityManagerProvider;
+import org.example.demoapp.repository.PersonRepository;
 
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 @WebServlet("/persons")
 public class PersonCrudServlet extends HttpServlet {
 
-    private PersonJdbcRepository repository;
+    private EntityManagerProvider emProvider;
+    private PersonRepository repository;
 
     @Override
     public void init() {
-        repository = new PersonJdbcRepository();
+        emProvider = new EntityManagerProvider();
+        repository = new PersonRepository(emProvider);
+    }
+
+    @Override
+    public void destroy() {
+        if (emProvider != null) {
+            emProvider.close();
+        }
     }
 
     @Override
@@ -75,10 +87,19 @@ public class PersonCrudServlet extends HttpServlet {
 
         try {
             if (id == null) {
-                repository.insert(firstName, lastName, email);
+                PersonEntity person = new PersonEntity(firstName, lastName, email);
+                repository.save(person);
                 redirectWithMessage(request, response, "Person created");
             } else {
-                repository.update(id, firstName, lastName, email);
+                PersonEntity person = repository.findById(id).orElse(null);
+                if (person == null) {
+                    renderPage(request, response, id, null, "Person not found: " + id, firstName, lastName, email);
+                    return;
+                }
+                person.setFirstName(firstName);
+                person.setLastName(lastName);
+                person.setEmail(email);
+                repository.save(person);
                 redirectWithMessage(request, response, "Person updated");
             }
         } catch (IllegalStateException e) {
@@ -111,7 +132,11 @@ public class PersonCrudServlet extends HttpServlet {
                             String email) throws ServletException, IOException {
         List<PersonRow> persons;
         try {
-            persons = repository.findAll();
+            List<PersonEntity> entities = repository.findAll();
+            persons = new ArrayList<>(entities.size());
+            for (PersonEntity e : entities) {
+                persons.add(new PersonRow(e.getId(), e.getFirstName(), e.getLastName(), e.getEmail()));
+            }
         } catch (IllegalStateException e) {
             request.setAttribute("persons", Collections.emptyList());
             request.setAttribute("error", e.getMessage());

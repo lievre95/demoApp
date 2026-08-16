@@ -23,6 +23,7 @@ tasks.withType(JavaCompile) {
 
 dependencies {
     compileOnly('jakarta.platform:jakarta.jakartaee-api:11.0.0')
+    implementation('org.hibernate.orm:hibernate-core:6.6.26.Final')
     implementation('com.mysql:mysql-connector-j:8.4.0')
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
